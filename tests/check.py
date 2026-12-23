@@ -1,8 +1,8 @@
 """TRPG 책장(/trpglogbookcase/) 시험.  python3 tests/check.py
-로그 읽기, 네 디자인, 쪽 넘기기, 공유 링크(잠그기·열기·그만두기), 내보내기, 백업을 실제 브라우저로 눌러 본다.
+로그 읽기, 네 디자인, 쪽 넘기기, 공유 링크(잠그기·열기·그만두기), 계정(두 기기 맞추기), 내보내기, 백업을 실제 브라우저로 눌러 본다.
 Firestore 는 가짜(FAKE)로 바꿔 끼운다. 시험용 로그는 지어낸 것만 쓴다(실제 로그를 이 저장소에 넣지 않는다).
 크롬 위치가 다르면 CHROME=경로 로 알려 준다."""
-import functools, http.server, os, threading
+import functools, http.server, json, os, threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -13,15 +13,39 @@ CHROME = os.environ.get('CHROME') or next((p for p in ('/usr/bin/google-chrome',
 FAKE = '''(() => {
   const all = () => JSON.parse(localStorage.srv || '{}'), put = x => { localStorage.srv = JSON.stringify(x); };
   const b64 = u => { let s = ''; for (const b of u) s += String.fromCharCode(b); return btoa(s); }, un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-  let user = window.FAKE_USER || null;
+  let user = JSON.parse(localStorage.fakeUser || 'null'); const set = u => { user = u; localStorage.fakeUser = JSON.stringify(u); };
+  const call = async (op, ...a) => { const r = await window.__srv(user?.uid || '', op, JSON.stringify(a)); if (r.err) throw { code: r.err }; return r.v; };
   window.__logfb = {
     fetch: async id => { const d = all()[id]; return d ? { adult: d.adult, salt: un(d.salt), iv: un(d.iv), load: async () => un(d.data) } : null; },
-    user: () => user, signIn: async () => { user = { ok: !window.FAKE_STRANGER }; },
+    user: () => user, signIn: async () => set({ uid: window.FAKE_UID || 'haru', mail: (window.FAKE_UID || 'haru') + '@example.com', ok: !window.FAKE_STRANGER }), signOut: async () => set(null),
+    confirm: async () => {}, leave: async () => { await call('leave'); set(null); },
+    shelf: {
+      changed: async since => (await call('changed', since || null)).map(r => ({ ...r, m: r.m && un(r.m) })), put: (id, m, n) => call('put', id, b64(m), n), putPart: (id, i, c) => call('putPart', id, i, b64(c)),
+      body: async (id, n) => { const a = []; for (let i = 0; i < n; i++) a.push(...un(await call('part', id, i))); return new Uint8Array(a); }, del: (id, n) => call('del', id, n), pos: () => call('pos'), putPos: p => call('putPos', p),
+    },
     put: async (id, x, o) => { if (!user?.ok || !/^[A-Za-z0-9]{20}$/.test(id) || Math.ceil(x.data.length / 900000) > 8 || typeof o.adult !== 'boolean') throw { code: 'permission-denied' }; const a = all(); a[id] = { salt: b64(x.salt), iv: b64(x.iv), data: b64(x.data), adult: o.adult, title: o.title, at: Date.now() }; put(a); },
     list: async () => Object.entries(all()).map(([id, d]) => ({ id, title: d.title, at: d.at, n: 1 })),
     del: async ({ id }) => { const a = all(); delete a[id]; put(a); },
   };
 })()'''
+
+class Server:  # 계정 책장 서버 흉내. 기기(브라우저 창)들이 같이 쓴다. down 이면 연결이 끊긴 것
+    def __init__(s): s.u, s.t, s.down, s.log = {}, 0, False, []
+    def __call__(s, uid, op, a):
+        if s.down: return {'err': 'unavailable'}
+        if not uid: return {'err': 'permission-denied'}
+        a = json.loads(a); s.log.append(op); d = s.u.setdefault(uid, {'books': {}, 'parts': {}, 'pos': {}}); s.t += 1
+        if op == 'changed': return {'v': sorted(({'id': i, **b} for i, b in d['books'].items() if not a[0] or b['t'] > a[0]), key=lambda b: b['t'])}
+        if op == 'put':
+            if len(a[1]) * 3 / 4 > 950000 or not 1 <= a[2] <= 12: return {'err': 'permission-denied'}
+            d['books'][a[0]] = {'m': a[1], 'n': a[2], 't': [s.t, 0]}
+        if op == 'putPart': d['parts'][f'{a[0]}/{a[1]}'] = a[2]
+        if op == 'part': return {'v': d['parts'][f'{a[0]}/{a[1]}']} if f'{a[0]}/{a[1]}' in d['parts'] else {'err': 'missing'}
+        if op == 'del': [d['parts'].pop(f'{a[0]}/{i}', 0) for i in range(a[1])]; d['books'][a[0]] = {'del': True, 'n': 0, 't': [s.t, 0]}
+        if op == 'pos': return {'v': d['pos']}
+        if op == 'putPos': d['pos'].update(a[0])
+        if op == 'leave': s.u.pop(uid)
+        return {'v': None}
 
 def cc(rows):  # 코코포리아 모양
     esc = lambda s: s.replace('&', '&amp;').replace('<', '&lt;').replace('\n', '<br>')
@@ -47,10 +71,10 @@ def main():
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start()
     url = f'http://127.0.0.1:{srv.server_port}/trpglogbookcase/'
     with sync_playwright() as p:
-        br = p.chromium.launch(executable_path=CHROME)
+        br = p.chromium.launch(executable_path=CHROME); cloud = Server()
         def visit(w=1280, h=800, extra='', state=None, fake=FAKE):
             c = br.new_context(viewport={'width': w, 'height': h}, locale='ko-KR', storage_state=state, permissions=['clipboard-read', 'clipboard-write']); c.route('**/*', lambda r: r.continue_() if '127.0.0.1' in r.request.url else r.abort())
-            c.add_init_script(extra + fake); g = c.new_page(); g.on('pageerror', lambda e: ok('화면 오류 없음', False, e)); return g
+            c.expose_function('__srv', cloud); c.add_init_script(extra + fake); g = c.new_page(); g.on('pageerror', lambda e: ok('화면 오류 없음', False, e)); return g
         S = lambda g, js: g.evaluate("async js => { const S = (await import('/trpglogbookcase/js/data/state.js')).S, R = await import('/trpglogbookcase/js/views/reader.js'), L = await import('/trpglogbookcase/js/views/lines.js'), P = await import('/trpglogbookcase/js/views/pager.js'); return eval('(async()=>{' + js + '})()'); }", js)
         def put(g, *files, **fields):
             g.set_input_files('#file', list(files)); g.wait_for_selector('#igo')
@@ -87,7 +111,29 @@ def main():
         miss = S(g, "P.gotoPage(1);const seen=new Set(),B=()=>document.querySelector('.book:not(.meas)');for(let n=0;n<200;n++){B().querySelector('.flow').style.transition='none';B().offsetWidth;const v=B().querySelector('.view').getBoundingClientRect();B().querySelectorAll('.flow .m').forEach(e=>{for(const r of e.getClientRects())if(r.left>=v.left-2&&r.left<v.right-2)seen.add(+e.dataset.i)});if(B().querySelector('.nxt').disabled)break;P.turn(1)}return S.cur.b.msgs.map((m,i)=>i).filter(i=>L.visible(S.cur.b.msgs[i])&&!seen.has(i))"); ok('빠지는 줄 없음', miss == [], miss)
         ok('로그 속 태그는 글자로', g.evaluate('window.PWN') is None)
 
-        print('공유'); g.click('[data-pn=share]'); g.wait_for_selector('#lin'); g.click('#lin'); g.wait_for_selector('#lf'); g.click('#pn .x')
+        print('계정'); wait = lambda v, js: v.evaluate("async js => { const S = (await import('/trpglogbookcase/js/data/state.js')).S, A = (await import('/trpglogbookcase/js/data/sync.js')).acct; for (let i = 0; i < 100 && !eval(js); i++) await new Promise(y => setTimeout(y, 50)); }", js)
+        def login(v): v.click('#acBtn'); v.click('[data-do=login]:not([disabled])'); v.wait_for_selector('[data-do=logout]')
+        nudge = lambda v: v.evaluate("import('/trpglogbookcase/js/data/sync.js').then(s => s.sync())"); names = lambda v: sorted(S(v, 'return S.logs.map(m=>m.title)'))
+        g.click('[data-pn=share]'); g.click('#lin'); g.click('[data-do=login]:not([disabled])'); g.wait_for_selector('.mv'); ok('로그인 전 책이 몇 권인지 알림', '책 3권' in g.inner_text('.mv')); ok('옮기기 전에는 서버에 없음', cloud.u['haru']['books'] == {})
+        g.click('[data-do=move]'); g.wait_for_selector('.mv', state='detached'); wait(g, "A.state === 'on' && !A.left"); ok('계정으로 옮김', len(cloud.u['haru']['books']) == 3 and len(cloud.u['haru']['parts']) == 3, g.inner_text('#acf'))
+        ok('옮긴 책은 로그인 전 책장에서 빠짐', g.evaluate("import('/trpglogbookcase/js/data/storage.js').then(s => s.guest.all()).then(a => a.length)") == 0); ok('다 저장됐다고 알림', '모두 계정에' in g.inner_text('#acst')); g.click('dialog [data-x]')
+        ph = visit(390, 800); ph.goto(url); login(ph); ok('옮길 책이 없으면 안 물어봄', ph.locator('.mv').count() == 0); ok('계정 창 넘침 없음', ph.evaluate("(d => d.scrollWidth <= d.clientWidth)(document.getElementById('dlg'))")); ph.click('dialog [data-x]')
+        ok('다른 기기에 같은 책장', names(ph) == names(g) and len(names(ph)) == 3, names(ph)); ok('본문은 펼칠 때 받음', 'part' not in cloud.log); ok('폰 책장 넘침 없음', ph.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+        ph.click('#shelves [aria-label="유리 온실 읽기"]'); ph.wait_for_selector('#read:not([hidden])'); ok('다른 기기에서 본문이 보임', '번 화분이 없네' in S(ph, 'return JSON.stringify(S.cur.b)'))
+        S(ph, 'R.toggleMark(9);R.jump(120)'); ph.wait_for_timeout(600); nudge(ph); ph.click('#back'); nudge(g); at = g.evaluate("(async()=>{const S=(await import('/trpglogbookcase/js/data/state.js')).S;return JSON.parse(localStorage['shelf:pos:'+S.logs.find(m=>m.title==='유리 온실').id]).i})()")
+        ok('책갈피가 건너옴 (읽는 중인 책에도)', S(g, 'return S.cur.m.marks.length') == 1 and S(g, 'return S.logs.includes(S.cur.m)')); ok('읽던 자리가 건너옴', 100 <= at <= 121, at)
+        cloud.down = True; S(ph, "const m=S.logs.find(m=>m.title!=='유리 온실');m.memo='끊긴 동안';(await import('/trpglogbookcase/js/data/storage.js')).save(m,1)"); wait(ph, "A.state === 'net' && A.left === 1"); ok('연결이 끊기면 알림', '연결하지 못했어요' in ph.inner_text('#where'))
+        ph.reload(); ph.wait_for_selector('#shelves .open, #shelves [data-open]'); ok('끊긴 채 다시 열어도 책장이 보임', len(names(ph)) == 3); cloud.down = False; nudge(ph); nudge(g); ok('다시 연결되면 올라감', S(g, "return S.logs.some(m=>m.memo==='끊긴 동안')"))
+        S(ph, "const m=S.logs.find(m=>m.memo);m.memo='폰';(await import('/trpglogbookcase/js/data/storage.js')).save(m,1)"); ph.wait_for_timeout(30); S(g, "const m=S.logs.find(m=>m.memo);m.memo='컴퓨터';(await import('/trpglogbookcase/js/data/storage.js')).save(m,1)"); nudge(ph); nudge(g); nudge(ph)
+        ok('같은 책을 둘 다 고치면 나중 것', S(ph, 'return S.logs.find(m=>m.memo).memo') == '컴퓨터' == S(g, 'return S.logs.find(m=>m.memo).memo'))
+        put(ph, f('폰.html', cc([('main', '폰', '폰에서 넣은 로그', W)]))); ph.wait_for_selector('#read:not([hidden])'); ph.click('#back'); nudge(ph); nudge(g); ok('새로 넣은 책이 건너옴', len(names(g)) == 4)
+        ph.click('[aria-label="폰 책 정보"]'); ph.click('#del'); ph.click('#del'); ph.wait_for_timeout(200); nudge(ph); nudge(g); ok('버린 책은 양쪽에서 사라짐', len(names(g)) == 3 and len(cloud.u['haru']['parts']) == 3, names(g))
+        ot = visit(extra="window.FAKE_UID='other';"); ot.goto(url); login(ot); ot.click('dialog [data-x]'); ok('다른 사람 계정에는 안 보임', names(ot) == []); put(ot, f('남.html', TEXT)); ot.wait_for_selector('#read:not([hidden])'); ot.click('#back'); nudge(ot); nudge(g); ok('남의 책이 섞이지 않음', len(names(g)) == 3)
+        ot.click('#acBtn'); ot.click('[data-do=leave]'); ok('탈퇴는 한 번 더 물어봄', 'other' in cloud.u); ot.click('[data-do=leave]'); ot.wait_for_selector('dialog', state='hidden'); ok('탈퇴하면 서버에서 지움', 'other' not in cloud.u and names(ot) == []); ot.context.close()
+        ph.click('#acBtn'); ph.click('[data-do=logout]'); ph.wait_for_selector('dialog', state='hidden'); ok('로그아웃하면 이 기기에서 치움', names(ph) == [] and ph.inner_text('#acBtn') == '로그인' and not any('haru' in d['name'] for d in ph.evaluate('indexedDB.databases()'))); ok('로그아웃해도 서버에는 남음', len(cloud.u['haru']['parts']) == 3)
+        login(ph); ok('다시 로그인하면 돌아옴', len(names(ph)) == 3); ph.context.close()
+
+        print('공유'); g.wait_for_selector('#lf'); g.click('#pn .x')
         g.click('[data-pn=cast]'); g.locator('.who2', has=g.locator('input[value="도이수"]')).locator('input[type=checkbox]').check(); g.click('[data-pn=share]'); g.wait_for_selector('#lf')
         g.locator('#lf .ckl', has_text='잡담').locator('input').uncheck(); g.check('#lad'); g.fill('#lpw', '유리온실60번'); g.click('#lgo'); g.wait_for_selector('.made', timeout=20000); link = g.input_value('#lurl')
         g.click('#cp2'); ok('링크와 비밀번호 복사', '유리온실60번' in g.evaluate('navigator.clipboard.readText()')); srv_raw = g.evaluate('localStorage.srv')
@@ -101,7 +147,7 @@ def main():
         v.reload(); v.wait_for_selector('#read:not([hidden])', timeout=20000); ok('새로고침해도 다시 안 묻음', True); v.click('#back'); v.wait_for_selector('#lib:not([hidden])'); ok('내 디자인은 그대로', S(v, "return (await import('/trpglogbookcase/js/data/state.js')).pref.read") == 'd'); ok('내 책장에 안 섞임', S(v, 'return S.logs.length') == 0)
         v.goto(url + '#s-' + 'x' * 20); v.wait_for_timeout(300); ok('없는 링크', '없는 링크' in v.inner_text('#gate')); v.context.close()
         g.click('#ls [data-r]'); g.click('#ls [data-r]'); g.wait_for_timeout(300); ok('그만 공유', g.evaluate('localStorage.srv') == '{}')
-        v = visit(extra='window.FAKE_STRANGER=1;'); v.goto(url); put(v, f('a.html', STORY)); v.click('[data-pn=share]'); v.click('#lin'); v.wait_for_timeout(200); ok('주인이 아니면 링크 못 만듦', '사이트 주인만' in v.inner_text('#lk') and v.locator('#exp').count() == 1); v.context.close()
+        v = visit(extra='window.FAKE_STRANGER=1;'); v.goto(url); put(v, f('a.html', STORY)); v.click('[data-pn=share]'); v.click('#lin'); v.click('[data-do=login]:not([disabled])'); v.click('[data-do=move]'); v.wait_for_selector('.mv', state='detached'); v.click('dialog [data-x]'); v.wait_for_timeout(200); ok('주인이 아니면 링크 못 만듦', '사이트 주인만' in v.inner_text('#lk') and v.locator('#exp').count() == 1); v.context.close()
 
         v = visit(fake=''); v.route('**/trpglogbookcase/config.js', lambda r: r.fulfill(content_type='text/javascript', body='export const FIREBASE_CONFIG = null, ADMIN_UID = "";')); v.goto(url); put(v, f('a.html', STORY)); v.click('[data-pn=share]'); v.wait_for_timeout(300)
         ok('Firebase 없이도 파일 내보내기는 됨', '준비 중' in v.inner_text('#lk') and v.locator('#exp').count() == 1); v.goto(url + '#s-' + 'x' * 20); v.wait_for_timeout(300); ok('Firebase 없을 때 링크', '열 수 없는 링크' in v.inner_text('#gate')); v.context.close()

@@ -29,6 +29,8 @@ export function fixMeta(m) {
   if (!/^[\w-]+$/.test(d.id)) d.id = uid();
   return d;
 }
+// 밖(백업 파일, 서버, 공유 링크)에서 온 책 정보: 그림 주소도 다시 확인한다
+export function cleanMeta(x) { const m = fixMeta(x); m.cover = safeImg(m.cover); for (const c of m.chars) c.img = safeImg(c.img); return m; }
 
 // ── 표지: 짜임 6가지 × 잉크 8가지. 직접 그린 그림을 넣으면 그 그림이 표지가 된다.
 export const INK = [ // [바탕, 글씨, 어두운 바탕인지]

@@ -1,6 +1,6 @@
 // 공유할 내용 추리기 ↔ 받은 내용을 책으로 만들기. 화면도 서버도 모른다.
-import { safeImg, ls } from '../core/util.js';
-import { fixMeta } from './books.js';
+import { ls } from '../core/util.js';
+import { cleanMeta } from './books.js';
 
 // 올릴 것만 추린다: 고른 탭의 줄만. 숨긴 인물은 대사·수치 변화·이름까지 뺀다. 책갈피와 태그는 넣지 않는다.
 export function pack(m, b, tabs, design) {
@@ -15,6 +15,6 @@ export function pack(m, b, tabs, design) {
 
 // 받은 내용은 남이 만든 것이므로 그림 주소를 다시 확인한다
 export function toBook(id, x) {
-  const m = fixMeta({ ...x.m, id: 's-' + id }); m.cover = safeImg(m.cover); for (const c of m.chars) c.img = safeImg(c.img);
+  const m = cleanMeta({ ...x.m, id: 's-' + id });
   return { ...m, shared: true, sample: { msgs: x.b.msgs }, marks: ls.get('marks:s-' + id, []), design: x.d };
 }

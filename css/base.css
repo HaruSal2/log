@@ -78,12 +78,14 @@ input[type=color]{width:46px;height:46px;padding:4px;border:1px solid var(--line
 dialog{width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 32px);padding:0;border:0;border-radius:max(var(--r),4px);background:var(--bg);color:var(--ink);font-family:var(--sans)}dialog::backdrop{background:#0a1020a6}
 dialog form{padding:26px;display:grid;gap:14px}dialog h2,dialog h3{margin:0}dialog h3{margin-top:6px}dialog label{display:grid;gap:5px;font-size:14px;font-weight:600}dialog .fi{font-weight:400}
 dialog .dz{grid-template-columns:repeat(4,1fr)}.two2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.pf{display:grid;gap:4px}.pf small{font-size:14px;color:var(--dim)}dialog .ck2{display:flex;gap:10px;align-items:center;font-size:15px}
+.mv{display:grid;gap:8px;justify-items:start;padding:16px;background:var(--soft);border-radius:var(--r)}.mv p{color:var(--dim);font-size:15px}#acst{color:var(--dim)}#acf .t{margin-right:auto}#acf .t.warn{color:light-dark(#c4242f,#ff9a9a);font-weight:600;white-space:normal}
 .go{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:6px}.go .warn{margin-right:auto}
 .ed{display:grid;grid-template-columns:190px 1fr;gap:24px;align-items:start}.sw{display:flex;flex-wrap:wrap;gap:8px}.sw button{width:42px;height:42px;border-radius:50%;box-shadow:0 0 0 1px var(--line)}.sw.ph button{border-radius:4px;width:56px;background-size:cover}.sw [aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--acc)}
 #toast{position:fixed;z-index:50;left:50%;bottom:28px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);padding:13px 20px;background:var(--ink);color:var(--bg);font-weight:600;border-radius:max(var(--r),4px)}
 @media(max-width:620px){
   #chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-20px;padding-right:20px}#chips button{flex:none}
   #lib header{flex-wrap:wrap;gap:4px 10px}#lib header nav button{padding:0 9px}#lib header .p{padding:0 15px;margin-left:4px}#count{display:none}
+  #lib header nav{width:calc(100% + 9px);margin-left:-9px}#acBtn{margin-right:auto}
   #bar{padding:0 6px}#bar button{padding:0 7px;font-size:15px}#bt{visibility:hidden;padding:0}
   #pn{top:auto;left:0;width:auto;max-height:72dvh;border:0;box-shadow:0 -10px 40px #0005;border-radius:max(var(--r),4px) max(var(--r),4px) 0 0}
   dialog form{padding:20px}dialog .dz{grid-template-columns:1fr 1fr}.ed{grid-template-columns:120px 1fr;gap:16px}#sbox{flex-wrap:wrap}

@@ -4,6 +4,29 @@ service cloud.firestore {
     // config.js 의 ADMIN_UID 와 같은 값
     function isAdmin() { return request.auth != null && request.auth.uid == "ADMIN_UID"; }
 
+    // Google 로 로그인한 본인. 익명·이메일 로그인은 받지 않는다
+    function me(uid) { return request.auth != null && request.auth.uid == uid && request.auth.token.firebase.sign_in_provider == 'google.com'; }
+
+    // 계정 책장: 누구나 로그인해서 자기 책장만 읽고 쓴다. 한 권은 본문 조각 12개(약 10MB)까지
+    match /users/{uid}/books/{id} {
+      allow read, delete: if me(uid);
+      allow create, update: if me(uid) && id.matches('^[A-Za-z0-9_-]{1,40}$') && request.resource.data.t == request.time
+        && (request.resource.data.keys().hasOnly(['m', 'n', 't'])
+            && request.resource.data.m is bytes && request.resource.data.m.size() <= 950000
+            && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 12
+          || request.resource.data.keys().hasOnly(['del', 't']) && request.resource.data.del == true);
+      match /parts/{n} {
+        allow read, delete: if me(uid);
+        allow create, update: if me(uid) && n.matches('^([0-9]|1[01])$') && request.resource.data.keys().hasOnly(['c'])
+          && request.resource.data.c is bytes && request.resource.data.c.size() <= 950000;
+      }
+    }
+    // 읽던 자리
+    match /users/{uid}/shelf/pos {
+      allow read, delete: if me(uid);
+      allow create, update: if me(uid) && request.resource.data.keys().hasOnly(['p']) && request.resource.data.p is map;
+    }
+
     // 공유 링크: 비밀번호로 잠근 암호문만 들어 있음. 링크 번호(20자리)를 아는 사람은 열 수 있고 목록은 아무도 못 봄. 만들기·지우기는 관리자만
     match /logshare/{id} {
       allow get: if true;

@@ -2,16 +2,18 @@
 import { $, ls, shrink, toast } from './core/util.js';
 import { txt } from './core/parser.js';
 import { S, borrowDesign, pref, returnDesign, setPref } from './data/state.js';
-import { allMeta, save } from './data/storage.js';
-import { fixMeta, sample } from './data/books.js';
+import { save } from './data/storage.js';
+import { onSync, start } from './data/sync.js';
+import { sample } from './data/books.js';
 import { DESIGNS } from './designs/index.js';
-import { deepSearch, drawLibrary } from './views/library.js';
+import { deepSearch, drawAccount, drawLibrary } from './views/library.js';
 import { drawReader, jump, onScroll, openLog, paged, toggleMark } from './views/reader.js';
 import { gotoPage, turn } from './views/pager.js';
 import { drawPanel, find } from './views/panels.js';
 import { gate } from './views/gate.js';
 import { addFiles } from './dialogs/add.js';
 import { editBook } from './dialogs/edit.js';
+import { openAccount, drawAccountDialog } from './dialogs/account.js';
 import { openDesign, syncChoices } from './dialogs/design.js';
 import { imagePicked, pickImage } from './dialogs/fields.js';
 import { backup, exportHtml, restore } from './files.js';
@@ -77,6 +79,11 @@ function changeCast(el) {
 }
 function openEdit(id) { const m = S.logs.find(x => x.id === id); if (m) editBook(m, gone => { if (gone && S.cur) return goShelf(); redraw(); if (S.cur) drawPanel(); }); }
 const added = (m, n) => { S.tag = S.q = $('q').value = ''; if (m) return goBook(m.id); drawLibrary(); toast(`${n}권을 꽂았어요.`); };
+// 로그인·로그아웃·옮기기로 책장이 통째로 바뀐 다음: 읽던 책이 새 책장에도 있으면 그대로 읽는다
+function shelfSwapped() {
+  if (S.cur && !S.cur.m.sample) { const m = S.logs.find(x => x.id === S.cur.m.id); if (!m) return goShelf(); S.cur.m = m; drawPanel(); }
+  if (screen() === 'lib') { S.tag = S.q = $('q').value = ''; drawLibrary(); }
+}
 const chooseFile = id => { $(id).value = ''; $(id).click(); };
 const copyLine = i => navigator.clipboard?.writeText(txt(S.cur.b.msgs[i].x)).then(() => toast('대사를 복사했어요.'), () => toast('복사하지 못했어요.'));
 
@@ -95,6 +102,7 @@ const CLICKS = [
   ['[data-um]', b => { toggleMark(+b.dataset.um); drawPanel(); }],
   ['[data-turn]', b => turn(+b.dataset.turn)],
   ['[data-av]', b => changeFace(+b.dataset.av)],
+  ['#acBtn,[data-account]', () => openAccount(shelfSwapped)],
   ['#dsBtn', openDesign], ['#fdBtn', toggleSearch], ['#deep', deepSearch],
   ['#backup', backup], ['#restore', () => chooseFile('jfile')], ['#exp', exportHtml],
   ['[data-act]', b => { const i = +$('act').dataset.i; if (b.dataset.act === 'mark') { toggleMark(i); if (S.panel === 'toc') drawPanel(); } else copyLine(i); $('act').remove(); }],
@@ -168,6 +176,9 @@ addEventListener('scroll', onScroll, { passive: true });
 addEventListener('hashchange', route);
 
 /* ── 시작 ── */
-if (/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent)) $('safari').hidden = false;
-S.logs = (await allMeta().catch(() => [])).map(fixMeta);
+onSync({
+  status() { drawAccount(); drawAccountDialog(); },
+  shelf(dropped) { if (dropped.includes(S.cur?.m.id)) { toast('다른 기기에서 버린 책이에요.'); return goShelf(); } if (screen() === 'lib') drawLibrary(); },
+});
+await start();
 route();

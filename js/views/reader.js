@@ -51,7 +51,7 @@ function around(m) { // 같은 시리즈의 앞뒤 책
   return `${prev ? `<button class="btn" data-open="${esc(prev.id)}">이전: ${esc(prev.title)}</button>` : ''}${next ? `<button class="btn p" data-open="${esc(next.id)}">다음: ${esc(next.title)}</button>` : ''}<button class="btn" data-home>책장으로</button>`;
 }
 export async function openLog(m, at) {
-  let b; try { b = await bodyOf(m); } catch { toast('이 책의 본문을 불러오지 못했어요.'); return false; }
+  let b; try { b = await bodyOf(m); } catch { toast(m.bn ? '본문을 받지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.' : '이 책의 본문을 불러오지 못했어요.'); return false; }
   S.cur = { m, b, off: new Set(ls.get('off:' + m.id, [])), at: 0 };
   const p = posOf(m), go = at ?? (p && p.i > 3 && p.i < p.n - 2 ? p.i : 0); S.cur.at = go;
   if (!m.sample) ls.set('last', m.id);

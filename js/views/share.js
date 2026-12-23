@@ -7,7 +7,7 @@ import { pack } from '../data/pack.js';
 
 const linkOf = id => location.origin + location.pathname + '#s-' + id;
 const copy = (s, m) => navigator.clipboard?.writeText(s).then(() => toast(m), () => toast('복사하지 못했어요. 길게 눌러 직접 복사해 주세요.'));
-const why = e => e?.code === 'no-config' ? '링크 공유는 아직 준비 중이에요. 아래의 파일로 내보내기는 쓸 수 있어요.' : /permission-denied/.test(e?.code || '') ? '권한이 없어요. 보안 규칙을 게시했는지 확인해 주세요.' : /popup-closed|cancelled-popup/.test(e?.code || '') ? '로그인을 마치지 않았어요.' : /popup-blocked/.test(e?.code || '') ? '브라우저가 로그인 창을 막았어요. 팝업을 허용해 주세요.' : /unauthorized-domain/.test(e?.code || '') ? '이 주소에서는 로그인할 수 없어요. Firebase의 승인된 도메인을 확인해 주세요.' : '연결하지 못했어요. 잠시 뒤 다시 해 주세요.';
+const why = e => e?.code === 'no-config' ? '링크 공유는 아직 준비 중이에요. 아래의 파일로 내보내기는 쓸 수 있어요.' : /permission-denied/.test(e?.code || '') ? '권한이 없어요. 보안 규칙을 게시했는지 확인해 주세요.' : '연결하지 못했어요. 잠시 뒤 다시 해 주세요.';
 
 let made = null; // 방금 만든 링크 { id, pw, book }
 export function drawShare(box) {
@@ -18,7 +18,7 @@ export function drawShare(box) {
 }
 async function linkPart(o, M) {
   const k = $('lk'), u = o.user();
-  if (!u) { k.innerHTML = '<p class="sm">링크를 만들려면 로그인해 주세요. 링크를 받은 사람은 로그인하지 않아도 돼요.</p><button class="btn p wide" id="lin">Google로 로그인</button>'; $('lin').onclick = () => o.signIn().then(() => $('lk') && linkPart(o, M), e => toast(why(e))); return; }
+  if (!u) { k.innerHTML = '<p class="sm">링크를 만들려면 로그인해 주세요. 링크를 받은 사람은 로그인하지 않아도 돼요.</p><button class="btn p wide" id="lin" data-account>로그인</button>'; return; }
   if (!u.ok) { k.innerHTML = '<p class="sm">링크 공유는 지금 이 사이트 주인만 쓸 수 있어요. 아래의 파일로 내보내기는 누구나 쓸 수 있어요.</p>'; return; }
   k.innerHTML = `${made?.book === M.id ? `<div class="made"><p>링크를 만들었어요.</p><input class="fi" readonly id="lurl" aria-label="공유 링크" value="${esc(linkOf(made.id))}"><p>비밀번호 <b>${esc(made.pw)}</b></p><div class="seg"><button type="button" id="cp2">링크와 비밀번호 복사</button><button type="button" id="cp1">링크만 복사</button></div><p class="sm">비밀번호는 저장해 두지 않아요. 잊어버리면 새 링크를 만들어야 해요.</p></div>` : ''}
   <form id="lf"><label>비밀번호<span class="pwr"><input class="fi" id="lpw" autocomplete="off" autocapitalize="off" spellcheck="false" minlength="6" maxlength="60" placeholder="6자 이상" required><button type="button" class="btn" id="lgen">만들어 주기</button></span></label>
