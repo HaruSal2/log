@@ -1,6 +1,6 @@
 # TRPG 책장
 
-TRPG 로그(코코포리아, Roll20, 그 밖의 HTML·TXT)를 모아 읽고, 비밀번호를 건 링크로 나누는 페이지입니다. https://harusal2.github.io/log/
+TRPG 로그(코코포리아, Roll20, 그 밖의 HTML·TXT)를 모아 읽고, 비밀번호를 건 링크로 나누는 페이지입니다. https://harusal2.github.io/trpglogbookcase/
 빌드 과정 없이 브라우저가 바로 읽는 ES 모듈입니다. Firebase 설정은 `config.js`, 보안 규칙은 `firestore.rules` 입니다.
 
 - 로그는 보는 사람 브라우저의 IndexedDB(`log-shelf`)에만 저장됩니다. **실제 로그 파일을 이 저장소에 넣지 않습니다.**

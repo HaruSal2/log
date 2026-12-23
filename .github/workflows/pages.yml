@@ -1,4 +1,4 @@
-# main 에 올리면 사이트 파일만 골라 버전 표시를 붙이고 https://harusal2.github.io/log/ 로 배포한다.
+# main 에 올리면 사이트 파일만 골라 버전 표시를 붙이고 https://harusal2.github.io/trpglogbookcase/ 로 배포한다.
 # 저장소 Settings > Pages > Source 가 "GitHub Actions" 여야 한다.
 name: pages
 on:

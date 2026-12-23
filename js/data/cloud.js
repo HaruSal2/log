@@ -23,7 +23,7 @@ export async function fetchShare(id) { // 없으면 null
 // 공유하는 사람 쪽 창구 (Google 로그인)
 export function owner() {
   if (window.__logfb) return Promise.resolve(window.__logfb);
-  return full ??= Promise.all([core(), import(V + 'firebase-auth.js')]).then(async ([{ app, F, db, admin }, A]) => {
+  return full ??= core().then(async c => [c, await import(V + 'firebase-auth.js')]).then(async ([{ app, F, db, admin }, A]) => {
     const auth = A.getAuth(app); await auth.authStateReady();
     const mine = id => F.doc(db, 'users', auth.currentUser.uid, 'logshare', id);
     return {

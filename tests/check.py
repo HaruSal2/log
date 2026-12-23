@@ -1,4 +1,4 @@
-"""TRPG 책장(/log/) 시험.  python3 tests/check.py
+"""TRPG 책장(/trpglogbookcase/) 시험.  python3 tests/check.py
 로그 읽기, 네 디자인, 쪽 넘기기, 공유 링크(잠그기·열기·그만두기), 내보내기, 백업을 실제 브라우저로 눌러 본다.
 Firestore 는 가짜(FAKE)로 바꿔 끼운다. 시험용 로그는 지어낸 것만 쓴다(실제 로그를 이 저장소에 넣지 않는다).
 크롬 위치가 다르면 CHROME=경로 로 알려 준다."""
@@ -43,15 +43,15 @@ def ok(name, cond, got=''):
 f = lambda name, body, enc='utf-8': {'name': name, 'mimeType': 'text/html', 'buffer': body.encode(enc)}
 
 def main():
-    H = type('H', (http.server.SimpleHTTPRequestHandler,), {'log_message': lambda *a: None, 'translate_path': lambda s, p: http.server.SimpleHTTPRequestHandler.translate_path(s, p.removeprefix('/log'))})
+    H = type('H', (http.server.SimpleHTTPRequestHandler,), {'log_message': lambda *a: None, 'translate_path': lambda s, p: http.server.SimpleHTTPRequestHandler.translate_path(s, p.removeprefix('/trpglogbookcase'))})
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start()
-    url = f'http://127.0.0.1:{srv.server_port}/log/'
+    url = f'http://127.0.0.1:{srv.server_port}/trpglogbookcase/'
     with sync_playwright() as p:
         br = p.chromium.launch(executable_path=CHROME)
         def visit(w=1280, h=800, extra='', state=None, fake=FAKE):
             c = br.new_context(viewport={'width': w, 'height': h}, locale='ko-KR', storage_state=state, permissions=['clipboard-read', 'clipboard-write']); c.route('**/*', lambda r: r.continue_() if '127.0.0.1' in r.request.url else r.abort())
             c.add_init_script(extra + fake); g = c.new_page(); g.on('pageerror', lambda e: ok('화면 오류 없음', False, e)); return g
-        S = lambda g, js: g.evaluate("async js => { const S = (await import('/log/js/data/state.js')).S, R = await import('/log/js/views/reader.js'), L = await import('/log/js/views/lines.js'), P = await import('/log/js/views/pager.js'); return eval('(async()=>{' + js + '})()'); }", js)
+        S = lambda g, js: g.evaluate("async js => { const S = (await import('/trpglogbookcase/js/data/state.js')).S, R = await import('/trpglogbookcase/js/views/reader.js'), L = await import('/trpglogbookcase/js/views/lines.js'), P = await import('/trpglogbookcase/js/views/pager.js'); return eval('(async()=>{' + js + '})()'); }", js)
         def put(g, *files, **fields):
             g.set_input_files('#file', list(files)); g.wait_for_selector('#igo')
             for k, v in fields.items(): g.fill('#' + k, v)
@@ -66,17 +66,17 @@ def main():
         ok('판정', [(r['l'], r['tg'], r['v'], r['j']) for r in m['r']] == [('관찰력', 60, 21, 's'), ('행운', 45, 97, 'f')], m['r'])
         g.click('#back'); g.wait_for_selector('#lib:not([hidden])')
         put(g, f('2화.html', ROLL20), f('10화.txt', TEXT, 'euc-kr' if False else 'utf-8'), iser='캠페인'); g.wait_for_timeout(400); ok('여러 권은 시리즈로', '캠페인' in g.inner_text('#shelves'))
-        r = g.evaluate("import('/log/js/core/parser.js').then(P=>[P.parseLog(%r,'a.html'),P.parseLog(%r,'b.txt')].map(x=>x.book.msgs))" % (ROLL20, TEXT))
+        r = g.evaluate("import('/trpglogbookcase/js/core/parser.js').then(P=>[P.parseLog(%r,'a.html'),P.parseLog(%r,'b.txt')].map(x=>x.book.msgs))" % (ROLL20, TEXT))
         ok('Roll20 판정표', [x['d'][0]['v'] for x in r[0] if x['k'] == 'roll'] == [14, 42], r[0]); ok('텍스트 이어지는 줄·대실패', r[1][1]['x'] == '안녕\n둘째 줄' and r[1][2]['d'][0]['j'] == 'x', r[1])
         g.set_input_files('#file', [f('b.html', cc([('main', '가나', '한글 확인', W)]), 'euc-kr')]); g.wait_for_selector('#igo'); ok('EUC-KR', '1줄' in g.inner_text('dialog')); g.click('dialog [data-x]')
 
-        print('디자인'); ids = g.evaluate("import('/log/js/designs/index.js').then(d=>Object.keys(d.DESIGNS))")
+        print('디자인'); ids = g.evaluate("import('/trpglogbookcase/js/designs/index.js').then(d=>Object.keys(d.DESIGNS))")
         for i in ids:
             for k in ('lib', 'read'): ok(f'미리보기 그림 {k}-{i}', (ROOT / f'img/{k}-{i}.jpg').exists())
         for w in (1280, 390):
             v = visit(w, 800, state=None); v.goto(url); put(v, f('a.html', STORY)); v.wait_for_selector('#read:not([hidden])')
             for i in ids:
-                v.evaluate(f"import('/log/js/data/state.js').then(s=>{{s.setPref('lib','{i}');s.setPref('read','{i}')}})"); v.reload(); v.wait_for_timeout(350)
+                v.evaluate(f"import('/trpglogbookcase/js/data/state.js').then(s=>{{s.setPref('lib','{i}');s.setPref('read','{i}')}})"); v.reload(); v.wait_for_timeout(350)
                 ok(f'{i} {w} 읽기', v.locator('#log .m').count() > 100 or v.locator('.book .m').count() > 0); ok(f'{i} {w} 넘침 없음', v.evaluate('document.documentElement.scrollWidth<=innerWidth'))
                 S(v, "R.jump(100)"); v.wait_for_timeout(350); at = S(v, 'return S.cur.at'); ok(f'{i} {w} 줄로 가기', 85 <= at <= 101, at)
                 v.click('[data-pn=toc]'); v.wait_for_timeout(300); v.keyboard.press('Escape'); v.wait_for_timeout(300); at = S(v, 'return S.cur.at'); ok(f'{i} {w} 판을 여닫아도 자리 유지', 80 <= at <= 101, at)
@@ -98,12 +98,12 @@ def main():
         v.fill('#gpw', '유리온실60번'); v.click('#ggo'); v.wait_for_selector('#read:not([hidden])', timeout=20000); body = S(v, 'return JSON.stringify([S.cur.m,S.cur.b])')
         ok('내용이 보임', '번 화분이 없네' in body); ok('고르지 않은 탭은 빠짐', '잡담비밀단어' not in body and '구경꾼' not in body); ok('숨긴 인물은 이름까지 빠짐', '어제까지는' not in body and '[ 도이수 ]' not in body and '"n":"도이수"' not in body)
         ok('보낸 사람의 디자인', v.get_attribute('html', 'data-d') == 'a'); ok('공유받은 책은 다시 공유 못 함', v.locator('[data-pn=share]').is_hidden())
-        v.reload(); v.wait_for_selector('#read:not([hidden])', timeout=20000); ok('새로고침해도 다시 안 묻음', True); v.click('#back'); v.wait_for_selector('#lib:not([hidden])'); ok('내 디자인은 그대로', S(v, "return (await import('/log/js/data/state.js')).pref.read") == 'd'); ok('내 책장에 안 섞임', S(v, 'return S.logs.length') == 0)
+        v.reload(); v.wait_for_selector('#read:not([hidden])', timeout=20000); ok('새로고침해도 다시 안 묻음', True); v.click('#back'); v.wait_for_selector('#lib:not([hidden])'); ok('내 디자인은 그대로', S(v, "return (await import('/trpglogbookcase/js/data/state.js')).pref.read") == 'd'); ok('내 책장에 안 섞임', S(v, 'return S.logs.length') == 0)
         v.goto(url + '#s-' + 'x' * 20); v.wait_for_timeout(300); ok('없는 링크', '없는 링크' in v.inner_text('#gate')); v.context.close()
         g.click('#ls [data-r]'); g.click('#ls [data-r]'); g.wait_for_timeout(300); ok('그만 공유', g.evaluate('localStorage.srv') == '{}')
         v = visit(extra='window.FAKE_STRANGER=1;'); v.goto(url); put(v, f('a.html', STORY)); v.click('[data-pn=share]'); v.click('#lin'); v.wait_for_timeout(200); ok('주인이 아니면 링크 못 만듦', '사이트 주인만' in v.inner_text('#lk') and v.locator('#exp').count() == 1); v.context.close()
 
-        v = visit(fake=''); v.route('**/log/config.js', lambda r: r.fulfill(content_type='text/javascript', body='export const FIREBASE_CONFIG = null, ADMIN_UID = "";')); v.goto(url); put(v, f('a.html', STORY)); v.click('[data-pn=share]'); v.wait_for_timeout(300)
+        v = visit(fake=''); v.route('**/trpglogbookcase/config.js', lambda r: r.fulfill(content_type='text/javascript', body='export const FIREBASE_CONFIG = null, ADMIN_UID = "";')); v.goto(url); put(v, f('a.html', STORY)); v.click('[data-pn=share]'); v.wait_for_timeout(300)
         ok('Firebase 없이도 파일 내보내기는 됨', '준비 중' in v.inner_text('#lk') and v.locator('#exp').count() == 1); v.goto(url + '#s-' + 'x' * 20); v.wait_for_timeout(300); ok('Firebase 없을 때 링크', '열 수 없는 링크' in v.inner_text('#gate')); v.context.close()
 
         print('파일')
