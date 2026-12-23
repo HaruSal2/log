@@ -1,0 +1,14 @@
+{
+  "name": "trpg-bookshelf",
+  "private": true,
+  "description": "TRPG 책장 (빌드 없는 정적 사이트). 이 파일은 코드 검사 도구용",
+  "type": "module",
+  "scripts": {
+    "lint": "eslint js",
+    "test": "python3 tests/check.py"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.0",
+    "globals": "^17.0.0"
+  }
+}

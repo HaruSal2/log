@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // config.js 의 ADMIN_UID 와 같은 값
+    function isAdmin() { return request.auth != null && request.auth.uid == "ADMIN_UID"; }
+
+    // 공유 링크: 비밀번호로 잠근 암호문만 들어 있음. 링크 번호(20자리)를 아는 사람은 열 수 있고 목록은 아무도 못 봄. 만들기·지우기는 관리자만
+    match /logshare/{id} {
+      allow get: if true;
+      allow create, update: if isAdmin() && id.matches('^[A-Za-z0-9]{20}$')
+        && request.resource.data.keys().hasOnly(['v', 'n', 'salt', 'iv', 'adult', 'at'])
+        && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 8
+        && request.resource.data.salt is bytes && request.resource.data.iv is bytes
+        && request.resource.data.adult is bool && request.resource.data.at == request.time;
+      allow delete: if isAdmin();
+      match /parts/{n} {
+        allow get: if true;
+        allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(['c'])
+          && request.resource.data.c is bytes && request.resource.data.c.size() <= 950000;
+        allow delete: if isAdmin();
+      }
+    }
+    // 내가 공유한 목록: 관리자 본인만
+    match /users/{uid}/logshare/{id} {
+      allow read, write: if isAdmin() && request.auth.uid == uid;
+    }
+  }
+}

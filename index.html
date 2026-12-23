@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko" data-d="a" data-v="lib">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TRPG 책장</title>
+<meta name="description" content="코코포리아와 Roll20의 TRPG 로그를 모아 두고 회지, 메신저, 극장, 대본 디자인으로 읽는 책장. 로그는 내 브라우저에만 저장되고, 비밀번호를 건 링크로 공유할 수 있어요.">
+<meta property="og:title" content="TRPG 책장"><meta property="og:description" content="TRPG 로그를 모아 두고 읽는 책장"><meta property="og:type" content="website"><meta property="og:image" content="https://harusal2.github.io/log/img/og.jpg">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link data-font rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<link data-font rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;900&family=Nanum+Myeongjo:wght@400;700;800&family=Song+Myung&display=swap">
+<link rel="stylesheet" href="css/base.css"><link rel="stylesheet" href="css/a.css"><link rel="stylesheet" href="css/b.css"><link rel="stylesheet" href="css/c.css"><link rel="stylesheet" href="css/d.css">
+<style id="spk"></style>
+</head>
+<body>
+<main id="lib">
+  <header><h1>TRPG 책장</h1><span id="count"></span><nav><button id="fdBtn" aria-expanded="false" aria-controls="sbox">찾기</button><button id="dsBtn">디자인</button><button class="p" data-add>로그 넣기</button></nav></header>
+  <div id="sbox" hidden><input id="q" type="search" placeholder="제목, 인물, 태그" aria-label="책장에서 찾기"><button id="deep">본문에서 찾기</button></div>
+  <div id="chips" hidden></div>
+  <section id="found" hidden></section>
+  <div id="shelves"></div>
+  <footer><p>로그는 이 브라우저 안에만 저장돼요. 직접 공유 링크를 만들 때만 비밀번호로 잠가서 올려요. 다른 기기로 옮기거나 방문 기록을 지우기 전에는 백업해 두세요. <span id="safari" hidden>사파리는 일주일 넘게 열지 않은 사이트의 저장 내용을 지울 수 있어요.</span></p><button id="backup" hidden>책장 백업</button><button id="restore">백업 불러오기</button></footer>
+</main>
+<section id="gate" hidden></section>
+<article id="read" hidden>
+  <div id="bar"><button id="back">책장</button><h2 id="bt"></h2><nav id="nav"><button data-pn="toc">목차</button><button data-pn="find">찾기</button><button data-pn="cast">인물</button><button data-pn="dice">주사위</button><button data-pn="view">보기</button><button data-pn="share">공유</button></nav><i id="prog"></i></div>
+  <div id="side"></div>
+  <div id="log"></div>
+  <div id="end"></div>
+  <aside id="pn" hidden></aside>
+</article>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="file" multiple accept=".html,.htm,.txt" hidden><input type="file" id="jfile" accept=".json" hidden><input type="file" id="ifile" accept="image/*" hidden>
+<noscript>TRPG 책장은 자바스크립트가 켜져 있어야 열려요.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

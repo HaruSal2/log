@@ -1,0 +1,24 @@
+/* B 메신저: 흰 바탕, 파랑 하나 */
+[data-d=b]{--r:12px}
+[data-d=b][data-v=lib] #lib{padding:clamp(16px,3vw,34px) max(20px,(100vw - 740px)/2) 28px}
+[data-d=b] #lib h1{font-size:20px;font-weight:700}[data-d=b] #lib header .p{background:none;color:var(--acc);padding:0 0 0 10px;margin:0}
+.sh.b .hero{padding:clamp(34px,6vw,60px) 0 8px}.sh.b .q{font-size:clamp(26px,4.4vw,38px);font-weight:700;line-height:1.36;letter-spacing:-.025em;max-width:15em;text-wrap:balance}
+.sh.b .hero div{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:26px;color:var(--dim)}.sh.b .hero .btn{min-height:50px;padding:0 24px}
+.sh.b section{margin-top:44px}.sh.b h2{font-size:16px;font-weight:600;color:var(--dim);margin-bottom:6px}
+.sh.b .row{display:flex;align-items:center;margin:0 -14px;border-radius:16px}.sh.b .row:hover{background:var(--soft)}.sh.b .open{flex:1;display:flex;align-items:center;gap:16px;padding:12px 0 12px 14px}
+.sh.b img{flex:none;width:54px;height:54px;border-radius:15px;object-fit:cover}.sh.b .tt{flex:1;display:grid;line-height:1.45}.sh.b .tt b{font-size:18px;font-weight:600;letter-spacing:-.015em}.sh.b .tt span{font-size:15px;color:var(--dim)}.sh.b .tt>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sh.b em{font-style:normal;font-size:15px;color:var(--dim)}
+[data-d=b] #bar [aria-pressed=true]{box-shadow:none;background:var(--soft)}
+#read.b #log{max-width:700px;margin:auto;padding:12px 20px 60px;line-height:1.55}#read.b #end{max-width:700px;margin:auto;padding:0 20px 70px}#read.b #side{display:none}
+#read.b .say{display:grid;grid-template-columns:42px minmax(0,1fr);column-gap:10px;margin-top:4px}#read.b .f{margin-top:20px}#read.b .av{width:42px;height:42px;border-radius:15px;grid-row:1/span 3}
+#read.b .say>:not(.av){grid-column:2;justify-self:start}#read.b .say .nm{font-size:14px;color:var(--dim);margin-bottom:4px}
+#read.b .say p{background:var(--soft);border-radius:19px;padding:9px 15px;max-width:min(100%,31em)}#read.b .f p{border-top-left-radius:5px}
+#read.b .me{grid-template-columns:minmax(0,1fr);padding-left:42px}#read.b .me .av,#read.b .me .nm{display:none}#read.b .me>*{grid-column:1!important;justify-self:end!important}#read.b .me p{background:#2f6bff;color:#fff}#read.b .me.f p{border-radius:19px 5px 19px 19px}#read.b .me .pa{color:#d5e1ff}
+#read.b .th p{color:var(--dim)}#read.b .me.th p{background:light-dark(#e6eeff,#223052);color:light-dark(#2a55bd,#b4c8ff)}#read.b .th .pa{color:inherit}#read.b .say:not(.me):not(.th) .pa{color:var(--dim)}
+#read.b .nar{margin:5px auto;max-width:31em;text-align:center;color:var(--dim);font-size:.95em;text-wrap:balance}#read.b .nar.f{margin-top:20px}
+#read.b .hd{margin:54px 0 26px;text-align:center}#read.b .hd h2{display:inline-block;font-size:1.05em;font-weight:700;padding:8px 20px;border-radius:99px;background:var(--soft)}#read.b .hd:first-child,#read.b .ck:first-child>:first-child{margin-top:10px}
+#read.b .card{text-align:center;margin:8px 0}#read.b .note{text-align:center;color:var(--dim);font-size:.88em;margin-top:26px}
+#read.b .roll{display:grid;justify-items:center;margin:4px auto 26px}#read.b .roll .nm{display:none}#read.b .ro{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 10px;color:var(--dim);font-size:.93em}#read.b .ro .l{color:var(--ink);font-weight:600}#read.b .ro .v{font-size:1.9em;line-height:1.3;font-weight:700;color:var(--ink);letter-spacing:-.02em}#read.b .ro .j{font-weight:600;color:light-dark(#2460f0,#8fb0ff)}#read.b .ro.no .j,#read.b .ro.fum .j{color:light-dark(#d33a40,#ff9a9a)}
+#read.b .stat{text-align:center;font-size:.88em;color:var(--dim);margin:-14px 0 24px}#read.b .stat b{color:var(--ink)}
+#read.b .gap{height:26px}
+#read.b .mk::after{content:"";position:absolute;left:-14px;top:12px;bottom:12px;width:3px;border-radius:2px;background:#e0344a}
+@media(max-width:620px){#read.b #log{padding-inline:16px}#read.b .mk::after{left:-9px}#read.b .av{width:38px;height:38px;border-radius:13px}#read.b .say:not(.me){grid-template-columns:38px minmax(0,1fr)}.sh.b .row{margin:0 -8px}.sh.b .open{padding-left:8px;gap:13px}}
