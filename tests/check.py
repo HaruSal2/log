@@ -1,5 +1,5 @@
 """TRPG 책장(/trpglogbookcase/) 시험.  python3 tests/check.py
-로그 읽기, 네 디자인, 쪽 넘기기, 공유 링크(잠그기·열기·그만두기), 계정(두 기기 맞추기), 내보내기, 백업을 실제 브라우저로 눌러 본다.
+로그 읽기, 세 디자인, 쪽 넘기기, 공유 링크(잠그기·열기·그만두기), 계정(두 기기 맞추기), 내보내기, 백업을 실제 브라우저로 눌러 본다.
 Firestore 는 가짜(FAKE)로 바꿔 끼운다. 시험용 로그는 지어낸 것만 쓴다(실제 로그를 이 저장소에 넣지 않는다).
 크롬 위치가 다르면 CHROME=경로 로 알려 준다."""
 import functools, http.server, json, os, threading
@@ -107,6 +107,8 @@ def main():
                 v.click('#back'); v.wait_for_timeout(150); ok(f'{i} {w} 책장 넘침 없음', v.evaluate('document.documentElement.scrollWidth<=innerWidth')); v.locator('[data-open]').last.click(); v.wait_for_timeout(150)
             v.context.close()
 
+        v = visit(extra="localStorage['shelf:pref2'] ??= '{\"lib\":\"d\",\"read\":\"d\"}';"); v.goto(url); v.wait_for_selector('.empty'); ok('없어진 디자인은 회지로', v.get_attribute('html', 'data-d') == 'a'); v.context.close()
+
         print('쪽 넘기기'); g.click('#shelves [aria-label="유리 온실 읽기"]'); g.wait_for_function("!document.getElementById('pgr')?.disabled")
         miss = S(g, "P.gotoPage(1);const seen=new Set(),B=()=>document.querySelector('.book:not(.meas)');for(let n=0;n<200;n++){B().querySelector('.flow').style.transition='none';B().offsetWidth;const v=B().querySelector('.view').getBoundingClientRect();B().querySelectorAll('.flow .m').forEach(e=>{for(const r of e.getClientRects())if(r.left>=v.left-2&&r.left<v.right-2)seen.add(+e.dataset.i)});if(B().querySelector('.nxt').disabled)break;P.turn(1)}return S.cur.b.msgs.map((m,i)=>i).filter(i=>L.visible(S.cur.b.msgs[i])&&!seen.has(i))"); ok('빠지는 줄 없음', miss == [], miss)
         ok('로그 속 태그는 글자로', g.evaluate('window.PWN') is None)
@@ -138,13 +140,13 @@ def main():
         g.locator('#lf .ckl', has_text='잡담').locator('input').uncheck(); g.check('#lad'); g.fill('#lpw', '유리온실60번'); g.click('#lgo'); g.wait_for_selector('.made', timeout=20000); link = g.input_value('#lurl')
         g.click('#cp2'); ok('링크와 비밀번호 복사', '유리온실60번' in g.evaluate('navigator.clipboard.readText()')); srv_raw = g.evaluate('localStorage.srv')
         ok('서버에는 암호문만', '화분' not in g.evaluate('atob(Object.values(JSON.parse(localStorage.srv))[0].data)') and '유리온실60번' not in srv_raw)
-        st = {'cookies': [], 'origins': [{'origin': url[:-5], 'localStorage': [{'name': 'srv', 'value': srv_raw}, {'name': 'shelf:pref2', 'value': '{"read":"d"}'}]}]}
+        st = {'cookies': [], 'origins': [{'origin': url[:-5], 'localStorage': [{'name': 'srv', 'value': srv_raw}, {'name': 'shelf:pref2', 'value': '{"read":"b"}'}]}]}
         v = visit(390, 800, state=st); v.goto(link); v.wait_for_selector('#gpw'); ok('성인용 알림', '성인' in v.inner_text('#gate')); ok('열기 전에는 제목도 안 보임', '유리 온실' not in v.content())
         v.fill('#gpw', '틀린비밀번호'); v.click('#ggo'); v.wait_for_function("document.getElementById('ger').textContent"); ok('틀린 비밀번호', '맞지 않아요' in v.inner_text('#ger'))
         v.fill('#gpw', '유리온실60번'); v.click('#ggo'); v.wait_for_selector('#read:not([hidden])', timeout=20000); body = S(v, 'return JSON.stringify([S.cur.m,S.cur.b])')
         ok('내용이 보임', '번 화분이 없네' in body); ok('고르지 않은 탭은 빠짐', '잡담비밀단어' not in body and '구경꾼' not in body); ok('숨긴 인물은 이름까지 빠짐', '어제까지는' not in body and '[ 도이수 ]' not in body and '"n":"도이수"' not in body)
         ok('보낸 사람의 디자인', v.get_attribute('html', 'data-d') == 'a'); ok('공유받은 책은 다시 공유 못 함', v.locator('[data-pn=share]').is_hidden())
-        v.reload(); v.wait_for_selector('#read:not([hidden])', timeout=20000); ok('새로고침해도 다시 안 묻음', True); v.click('#back'); v.wait_for_selector('#lib:not([hidden])'); ok('내 디자인은 그대로', S(v, "return (await import('/trpglogbookcase/js/data/state.js')).pref.read") == 'd'); ok('내 책장에 안 섞임', S(v, 'return S.logs.length') == 0)
+        v.reload(); v.wait_for_selector('#read:not([hidden])', timeout=20000); ok('새로고침해도 다시 안 묻음', True); v.click('#back'); v.wait_for_selector('#lib:not([hidden])'); ok('내 디자인은 그대로', S(v, "return (await import('/trpglogbookcase/js/data/state.js')).pref.read") == 'b'); ok('내 책장에 안 섞임', S(v, 'return S.logs.length') == 0)
         v.goto(url + '#s-' + 'x' * 20); v.wait_for_timeout(300); ok('없는 링크', '없는 링크' in v.inner_text('#gate')); v.context.close()
         g.click('#ls [data-r]'); g.click('#ls [data-r]'); g.wait_for_timeout(300); ok('그만 공유', g.evaluate('localStorage.srv') == '{}')
         v = visit(extra='window.FAKE_STRANGER=1;'); v.goto(url); put(v, f('a.html', STORY)); v.click('[data-pn=share]'); v.click('#lin'); v.click('[data-do=login]:not([disabled])'); v.click('[data-do=move]'); v.wait_for_selector('.mv', state='detached'); v.click('dialog [data-x]'); v.wait_for_timeout(200); ok('주인이 아니면 링크 못 만듦', '사이트 주인만' in v.inner_text('#lk') and v.locator('#exp').count() == 1); v.context.close()

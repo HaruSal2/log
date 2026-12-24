@@ -1,5 +1,5 @@
 // 로그 한 줄 한 줄을 HTML 로. 모든 디자인이 같은 뼈대를 쓰고 모양은 css 가 정한다.
-// 쪽을 넘기는 디자인(회지)만 대사에 따옴표를 달고 말하는 사람을 여백에 적는다.
+// 쪽을 넘기는 디자인(회지)만 말하는 사람을 줄 앞에 세운다.
 import { esc, safeImg, speakerColors } from '../core/util.js';
 import { hexOf, txt } from '../core/parser.js';
 import { S, pref } from '../data/state.js';
@@ -24,11 +24,10 @@ function inline(x, paren) {
 const GOOD = { c: 'crit', s: 'ok', f: 'no', x: 'fum' };
 const rollHtml = (r, told) => `<span class="ro ${GOOD[r.j] || ''}">${r.l && !told ? `<span class="l">${esc(r.l)}</span>` : ''}${r.v !== null ? `<b class="v">${esc(r.v)}</b>` : ''}<span class="tg">${r.tg ? '목표 ' + esc(r.tg) : esc(r.f)}</span>${r.r ? `<span class="j">${esc(r.r)}</span>` : ''}</span>`;
 
-// 회지 모양의 대사: 줄마다 따옴표를 달고, 통째로 괄호인 줄은 괄호를 벗겨 흐리게
-function quoted(x) {
-  if (typeof x !== 'string') return `<p>“${inline(x, 1)}”</p>`;
-  return x.split('\n').filter(l => l.trim()).map(l => { l = l.trim(); return only(l) ? `<p class="th">${esc(l.slice(1, -1))}</p>` : /^[“"「『]/.test(l) ? `<p>${inline(l, 1)}</p>` : `<p>“${inline(l, 1)}”</p>`; }).join('');
-}
+// 회지 모양의 대사: 줄마다 문단 하나. 통째로 괄호인 줄(행동·속마음)은 흐리게
+const spoken = x => typeof x !== 'string' ? `<p>${inline(x, 1)}</p>` : x.split('\n').map(l => l.trim()).filter(Boolean).map(l => `<p${only(l) ? ' class="th"' : ''}>${inline(l, !only(l))}</p>`).join('');
+// 줄 앞에 세울 이름. 여섯 글자까지는 그대로, 더 길면 이름만
+const lead = n => { const s = n.replace(/\(.*?\)/g, '').trim() || n; return [...(s.length > 6 ? s.split(' ').pop() : s)].slice(0, 6).join(''); };
 
 export function rows(from = 0, to = Infinity, design = pref.read) {
   const { m: M, b } = S.cur, book = DESIGNS[design].paged, marks = new Set(M.marks.map(x => x.i)), out = []; let pv = null;
@@ -47,13 +46,15 @@ export function rows(from = 0, to = Infinity, design = pref.read) {
     else if (nar) put('nar', `${chip}<p>${inline(m.x)}</p>`);
     else {
       const nm = nameOf(c), t = txt(m.x).trim(), w = m.k === 'whis' ? ' whis' : '';
-      if (book) put('say' + w, `${!same ? `<i class="who">${esc(short(nm))}</i>` : ''}${chip}${quoted(m.x)}`);
+      if (book) put('say' + w, `${!same ? `<b class="who" title="${esc(nm)}">${esc(lead(nm))}</b>` : ''}${chip}${spoken(m.x)}`);
       else put(`say${c.r === 'me' ? ' me' : ''}${only(t) ? ' th' : ''}${w}`, `${!same ? `<span class="av">${safeImg(c.img) ? '' : esc(short(nm))}</span><span class="nm"><span title="${esc(nm)}">${esc(nm)}</span><span class="sn">${esc(short(nm))}</span></span>` : ''}${chip}<p>${inline(m.x, 1)}</p>`);
     }
     pv = { kind, s: m.s, t: m.t, x: kind === 'note' ? txt(m.x).trim() : '' };
   }
   return out;
 }
-export const speakerCss = () => S.cur.m.chars.map((c, i) => { const k = speakerColors(hexOf(c.c) || '#555555'), im = safeImg(c.img); return `.s${i}{--c:${k.c};--a:${k.a};--h:${hexOf(c.c) || '#999999'}}${im ? `.s${i} .av{background-image:url("${im}")}` : ''}`; }).join('');
+// 이름 칸 너비(--nw)는 이 책에서 가장 긴 이름에 맞춘다
+const nameWidth = () => Math.min(5.8, Math.max(3.4, ...S.cur.m.chars.filter(c => c.r !== 'nar' && !c.h).map(c => [...lead(nameOf(c))].length * .88 + .9)));
+export const speakerCss = () => `#read{--nw:${nameWidth().toFixed(2)}em}` + S.cur.m.chars.map((c, i) => { const k = speakerColors(hexOf(c.c) || '#555555'), im = safeImg(c.img); return `.s${i}{--c:${k.c};--a:${k.a};--h:${hexOf(c.c) || '#999999'}}${im ? `.s${i} .av{background-image:url("${im}")}` : ''}`; }).join('');
 export const chapters = () => S.cur.b.msgs.map((m, i) => [m, i]).filter(([m, i]) => m.k === 'hd' && !(i === 0 && m.x === S.cur.m.title));
 export const chapterOf = i => { let h = ''; for (const [m, k] of chapters()) if (k <= i) h = m.x; return h; };

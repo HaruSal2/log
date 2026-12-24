@@ -50,7 +50,7 @@ export function cover(m) {
   if (up && !(cv.l === 0 || cv.l === 3)) return wrap('up', `<img src="${esc(up)}" alt="">`);
   const pic = `<img class="${dark ? 'sc' : 'mu'}" src="${esc(photo(m))}" alt="">`;
   const vs = Math.min(15.5, 118 / Math.max(long, Math.min(len, 9)), len > 18 ? 10 : 99);
-  if (cv.l === 0) return wrap('l0', `<div class="pic">${pic}</div><b style="font-size:${Math.min(13.5, 78 / long)}cqw">${t}</b><small>${who}</small>`);
+  if (cv.l === 0) { const s = Math.min(13.5, 78 / long); return wrap('l0', `<div class="pic">${pic}</div><b style="font-size:${s}cqw">${t}</b>${len * s > 84 ? '' : `<small>${who}</small>`}`); }
   if (cv.l === 1) return wrap('l1', `<b class="v" style="font-size:${vs}cqw">${t}</b><small>${who}</small>`);
   if (cv.l === 2 && m.ex) return wrap('l2', `<p>${esc(m.ex)}</p><b style="font-size:${Math.min(11.5, 80 / long)}cqw">${t}</b>`);
   if (cv.l === 3) return wrap('l3', `<div class="pic">${pic}</div><b class="v" style="font-size:${vs}cqw">${t}</b>`);

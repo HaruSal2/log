@@ -17,8 +17,8 @@ const secHtml = k => { const [a, z] = bk.sec[k], r = rows(a, z); return (k === 0
 const pagesOf = flow => Math.max(1, Math.round((flow.scrollWidth + bk.M * 2) / bk.PW));
 export function openPages() {
   const W = innerWidth - (S.panel && innerWidth >= 1100 ? PANEL : 0), H = innerHeight, bar = $('bar').offsetHeight, foot = 46, two = W >= 900 && W > H * 1.05;
-  const h = Math.max(320, H - bar - foot - (W >= 620 ? 14 : 0)), PW = two ? Math.min((W - 130) / 2, h * .72, 620) : W >= 620 ? Math.min(W - 110, h * .78) : W;
-  const M = Math.round(two ? PW * .115 : W >= 620 ? 64 : 30);
+  const h = Math.max(320, H - bar - foot - (W >= 620 ? 14 : 0)), PW = two ? Math.min((W - 130) / 2, h * .8, 680) : W >= 620 ? Math.min(W - 110, h * .82, 700) : W;
+  const M = Math.round(two ? PW * .105 : W >= 620 ? 60 : 24);
   bk = { sec: sections(), two, PW: Math.floor(PW), M, h: Math.floor(h), k: 0, p: 0, n: 1, counts: [] };
   $('log').innerHTML = `<div class="book${two ? ' two' : ''}" style="--pw:${bk.PW}px;--ph:${bk.h}px;--pm:${M}px"><div class="view"><div class="flow"></div></div><div class="run"><span>${esc(S.cur.m.title)}</span><span id="rh"></span></div><div class="pgn"><span id="pl"></span><span id="pr2"></span></div><button class="turn pre" data-turn="-1" aria-label="앞 쪽"></button><button class="turn nxt" data-turn="1" aria-label="다음 쪽"></button></div><div class="scrub"><input type="range" id="pgr" min="1" max="1" value="1" aria-label="쪽 옮기기" disabled></div>`;
   measure();

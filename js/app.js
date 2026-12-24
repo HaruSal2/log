@@ -180,5 +180,6 @@ onSync({
   status() { drawAccount(); drawAccountDialog(); },
   shelf(dropped) { if (dropped.includes(S.cur?.m.id)) { toast('다른 기기에서 버린 책이에요.'); return goShelf(); } if (screen() === 'lib') drawLibrary(); },
 });
+for (const k of ['lib', 'read']) if (!Object.hasOwn(DESIGNS, pref[k])) setPref(k, 'a'); // 없어진 디자인을 골라 둔 사람
 await start();
 route();

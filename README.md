@@ -25,7 +25,7 @@ designs/       디자인 하나에 파일 하나. index.js 가 목록
 data/          state.js 지금 상태·보기 설정, storage.js IndexedDB, books.js 책 정보·표지·견본,
                sync.js 계정과 맞추기, pack.js 공유할 내용 추리기, cloud.js Firebase 창구
 core/          화면을 모르는 바탕: parser.js 로그 읽기, zip.js 압축, crypt.js 잠그기, util.js
-css/           base.css 공통, a·b·c·d.css 디자인별 (html 의 data-d 값으로 켜짐)
+css/           base.css 공통, a·b·c.css 디자인별 (html 의 data-d 값으로 켜짐)
 img/           1~6.jpg 기본 표지 사진(코드로 만든 그림), lib-*·read-* 디자인 미리보기, og.jpg 링크 썸네일
 ```
 
@@ -36,7 +36,7 @@ img/           1~6.jpg 기본 표지 사진(코드로 만든 그림), lib-*·rea
 
 - **안 읽히는 로그 모양**: `core/parser.js` 에 `ccfolia`·`roll20` 같은 함수를 하나 더 만들고 `parseLog` 에서 부릅니다. `Book.add(탭, 이름, 글, 색)` 만 부르면 제목·판정·내레이션 구분은 알아서 됩니다.
 - **내레이션으로 볼 이름, 장 제목 규칙, 성공·실패 낱말**: `core/parser.js` 의 `NAR`, `Book.add`, `judge`.
-- **디자인 추가**: `designs/e.js`(이름·책장·옆 칸) + `css/e.css` + `img/lib-e.jpg`·`img/read-e.jpg`, 그리고 `designs/index.js` 와 `index.html` 의 css 링크에 한 줄씩.
+- **디자인 추가**: `designs/d.js`(이름·책장·옆 칸) + `css/d.css` + `img/lib-d.jpg`·`img/read-d.jpg`, 그리고 `designs/index.js` 와 `index.html` 의 css 링크에 한 줄씩.
 - **옆 판 추가**: `views/panels.js` 의 `PANELS` 에 한 칸, `index.html` 의 `#nav` 에 단추 하나.
 - **단추 추가**: HTML 에 `data-이름` 을 달고 `app.js` 의 `CLICKS` 에 한 줄.
 - **표지 짜임·잉크**: `data/books.js` 의 `LAYOUT`·`INK`. 번호로 저장되므로 순서를 바꾸지 말고 뒤에 더합니다.
@@ -62,7 +62,7 @@ img/           1~6.jpg 기본 표지 사진(코드로 만든 그림), lib-*·rea
 ## 시험과 배포
 
 ```
-python3 tests/check.py    # 로그 읽기, 네 디자인, 쪽 넘기기, 계정, 공유, 내보내기, 백업
+python3 tests/check.py    # 로그 읽기, 세 디자인, 쪽 넘기기, 계정, 공유, 내보내기, 백업
 npm run lint
 ```
 
